@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Голосовой психолог</title>
+    <style>
+        body { font-family: Arial, sans-serif; text-align: center; padding: 20px; background: #f0f4ff; }
+        button { background: #4a6cf7; color: white; border: none; padding: 16px 32px; font-size: 20px; border-radius: 50px; cursor: pointer; margin: 10px; }
+        button:disabled { background: #999; }
+        #status { margin: 20px 0; font-size: 18px; }
+        #response { background: white; padding: 20px; border-radius: 12px; margin-top: 20px; white-space: pre-wrap; text-align: left; }
+    </style>
+</head>
+<body>
+    <h1>🧠 Голосовой психолог</h1>
+    <div id="status">Нажмите кнопку, чтобы записать голос</div>
+    <button id="recordBtn">🎙 Записать</button>
+    <div id="response"></div>
+
+    <script>
+        let mediaRecorder;
+        let audioChunks = [];
+
+        document.getElementById('recordBtn').onclick = async function() {
+            const statusDiv = document.getElementById('status');
+            const responseDiv = document.getElementById('response');
+            const recordBtn = this;
+            
+            if (mediaRecorder && mediaRecorder.state === 'recording') {
+                mediaRecorder.stop();
+                recordBtn.textContent = '⏳ Отправка...';
+                recordBtn.disabled = true;
+                statusDiv.textContent = 'Обработка...';
+                return;
+            }
+
+            try {
+                const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+                
+                // Пробуем разные форматы
+                let mimeType = '';
+                const types = [
+                    'audio/ogg;codecs=opus',
+                    'audio/webm;codecs=opus',
+                    'audio/webm',
+                    'audio/mp4'
+                ];
+                
+                for (const type of types) {
+                    if (MediaRecorder.isTypeSupported(type)) {
+                        mimeType = type;
+                        break;
+                    }
+                }
+                
+                if (!mimeType) {
+                    throw new Error('Браузер не поддерживает нужные аудиоформаты');
+                }
+                
+                mediaRecorder = new MediaRecorder(stream, { mimeType });
+                audioChunks = [];
+
+                mediaRecorder.ondataavailable = event => audioChunks.push(event.data);
+                mediaRecorder.onstop = async () => {
+                    // Определяем расширение файла
+                    let ext = 'ogg';
+                    if (mimeType.includes('webm')) ext = 'webm';
+                    if (mimeType.includes('mp4')) ext = 'mp4';
+                    
+                    const audioBlob = new Blob(audioChunks, { type: mimeType });
+                    const formData = new FormData();
+                    formData.append('audio', audioBlob, `recording.${ext}`);
+
+                    statusDiv.textContent = '🔄 Отправка...';
+                    try {
+                        const response = await fetch('http://192.168.0.19:8080/voice', {
+                            method: 'POST',
+                            body: formData
+                        });
+                        const result = await response.json();
+                        
+                        if (result.error) {
+                            responseDiv.innerHTML = `<b>❌ Ошибка:</b> ${result.error}`;
+                        } else {
+                            responseDiv.innerHTML = `<b>📝 Распознано:</b> ${result.recognized_text}<br><br><b>🧠 Ответ:</b><br>${result.response}`;
+                        }
+                    } catch (error) {
+                        responseDiv.innerHTML = `<b>❌ Ошибка:</b> ${error.message}`;
+                    }
+                    statusDiv.textContent = 'Готово!';
+                    recordBtn.textContent = '🎙 Записать';
+                    recordBtn.disabled = false;
+                };
+
+                mediaRecorder.start();
+                recordBtn.textContent = '⏹ Остановить';
+                statusDiv.textContent = '🔴 Запись... (говорите чётко)';
+            } catch (error) {
+                statusDiv.textContent = '❌ Ошибка: ' + error.message;
+            }
+        };
+    </script>
+</body>
+</html>
