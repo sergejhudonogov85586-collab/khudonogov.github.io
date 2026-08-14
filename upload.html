@@ -1,0 +1,528 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Самопознание</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: #f0f4ff; min-height: 100vh; padding: 16px; }
+        .container { max-width: 700px; margin: 0 auto; background: white; border-radius: 24px; padding: 20px; }
+        .header { display: flex; justify-content: space-between; align-items: center; padding-bottom: 16px; border-bottom: 2px solid #f0f4ff; }
+        .header h1 { font-size: 24px; color: #1a2a6c; }
+        .tabs { display: flex; gap: 6px; margin: 16px 0; background: #f0f4ff; border-radius: 16px; padding: 6px; flex-wrap: wrap; }
+        .tab { flex: 1; padding: 10px; border: none; border-radius: 12px; font-size: 13px; font-weight: 600; cursor: pointer; background: transparent; color: #666; }
+        .tab.active { background: white; color: #1a2a6c; box-shadow: 0 2px 8px rgba(0,0,0,0.06); }
+        .tab-content { display: none; padding-top: 12px; }
+        .tab-content.active { display: block; }
+        .chat-area { min-height: 250px; max-height: 350px; overflow-y: auto; padding: 12px; background: #f8faff; border-radius: 16px; }
+        .message { padding: 10px 14px; border-radius: 16px; margin-bottom: 8px; max-width: 85%; }
+        .message.user { background: #1a2a6c; color: white; margin-left: auto; }
+        .message.bot { background: #e8edf5; color: #1a2a6c; margin-right: auto; }
+        .input-area { display: flex; gap: 8px; margin-top: 12px; }
+        .input-area textarea { flex: 1; padding: 12px 16px; border: 2px solid #e0e6f0; border-radius: 16px; font-size: 14px; resize: none; min-height: 46px; font-family: inherit; outline: none; }
+        .input-area textarea:focus { border-color: #1a2a6c; }
+        .btn { padding: 12px 20px; border: none; border-radius: 16px; font-size: 14px; font-weight: 600; cursor: pointer; background: #1a2a6c; color: white; }
+        .btn:disabled { opacity: 0.5; }
+        .btn-secondary { background: #e8edf5; color: #1a2a6c; }
+        .btn-warning { background: #f39c12; }
+        .status-text { text-align: center; font-size: 13px; color: #888; margin: 6px 0; }
+        .card { background: #f8faff; border-radius: 16px; padding: 16px; margin-bottom: 16px; }
+        .card .row { display: flex; justify-content: space-between; padding: 6px 0; border-bottom: 1px solid #e8edf5; }
+        .card .row:last-child { border-bottom: none; }
+        .premium { color: #e67e22; }
+        .free { color: #27ae60; }
+        .modal-overlay { position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.5); display: flex; align-items: center; justify-content: center; z-index: 1000; }
+        .modal { background: white; max-width: 500px; width: 90%; padding: 30px; border-radius: 24px; max-height: 90vh; overflow-y: auto; }
+        .modal h2 { color: #1a2a6c; margin-bottom: 12px; }
+        .modal .features li { list-style: none; padding: 8px 0; border-bottom: 1px solid #f0f4ff; }
+        .modal .legal { font-size: 11px; color: #888; margin: 12px 0; text-align: center; }
+        .modal .legal a { color: #1a2a6c; }
+        .modal .agree { display: flex; align-items: center; gap: 10px; margin: 16px 0; }
+        .modal .agree input { width: 18px; height: 18px; }
+        .blocked-overlay { position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.6); display: none; align-items: center; justify-content: center; z-index: 999; }
+        .blocked-overlay.show { display: flex; }
+        .blocked-card { background: white; max-width: 400px; width: 90%; padding: 30px; border-radius: 24px; text-align: center; }
+        .blocked-card .price { font-size: 28px; font-weight: 700; color: #1a2a6c; margin: 12px 0; }
+        .tariff-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
+        .tariff-card { background: #f8faff; border-radius: 12px; padding: 12px; border: 1px solid #e8edf5; text-align: center; }
+        .tariff-card .price { font-size: 18px; font-weight: 700; color: #1a2a6c; }
+        .emotion-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(60px, 1fr)); gap: 6px; margin: 12px 0; }
+        .emotion-item { padding: 8px; background: #f8faff; border-radius: 12px; text-align: center; border: 1px solid #e8edf5; }
+        .file-upload-area { padding: 20px; border: 2px dashed #d0d8e8; border-radius: 16px; background: #f8faff; cursor: pointer; text-align: center; }
+        .file-upload-area input { display: none; }
+        .pair-code { font-size: 28px; font-weight: 700; letter-spacing: 4px; background: #f0f4ff; padding: 12px 20px; border-radius: 12px; display: inline-block; margin: 12px 0; }
+        @media (max-width: 480px) { .container { padding: 12px; } .header h1 { font-size: 20px; } .tariff-grid { grid-template-columns: 1fr; } }
+    </style>
+</head>
+<body>
+<div class="container">
+    <div class="header">
+        <h1>🧠 Самопознание</h1>
+        <span class="btn btn-secondary" style="padding:6px 12px;font-size:12px;" onclick="showTab('profile')">👤 Профиль</span>
+    </div>
+
+    <div class="tabs">
+        <button class="tab active" data-tab="chat">💬 Чат</button>
+        <button class="tab" data-tab="voice">🎙 Голос</button>
+        <button class="tab" data-tab="file">📁 Файл</button>
+        <button class="tab" data-tab="emotions">📊 Динамика</button>
+        <button class="tab" data-tab="pair">💑 Пары</button>
+        <button class="tab" data-tab="profile">👤 Профиль</button>
+    </div>
+
+    <div id="tab-chat" class="tab-content active">
+        <div class="chat-area" id="chatMessages"><div class="message bot">👋 Привет! Я Вероника. Расскажите, что вас тревожит?</div></div>
+        <div class="input-area">
+            <textarea id="chatInput" placeholder="Напишите сообщение..." rows="2"></textarea>
+            <button class="btn" id="sendBtn">📤</button>
+        </div>
+        <div class="status-text" id="chatStatus"></div>
+    </div>
+
+    <div id="tab-voice" class="tab-content">
+        <div style="text-align:center;margin:12px 0;">
+            <button class="btn" id="recordBtn">🎙 Записать</button>
+            <button class="btn btn-secondary" id="stopBtn" style="display:none;">⏹ Стоп</button>
+        </div>
+        <div class="status-text" id="voiceStatus"></div>
+        <div id="voiceResponse" style="display:none;margin-top:12px;padding:12px;background:#f8faff;border-radius:12px;">
+            <div style="font-weight:600;">📝 Распознано</div>
+            <div id="voiceText"></div>
+            <div style="font-weight:600;margin-top:8px;">🧠 Ответ</div>
+            <div id="voiceResponseContent"></div>
+        </div>
+    </div>
+
+    <div id="tab-file" class="tab-content">
+        <div class="file-upload-area" id="fileUploadArea">
+            <div style="font-size:32px;">📤</div>
+            <div>Нажмите, чтобы выбрать аудиофайл</div>
+            <input type="file" id="fileInput" accept=".ogg,.wav,.mp3">
+        </div>
+        <div class="status-text" id="fileStatus"></div>
+        <div id="fileResponse" style="display:none;margin-top:12px;padding:12px;background:#f8faff;border-radius:12px;">
+            <div style="font-weight:600;">📝 Распознано</div>
+            <div id="fileText"></div>
+            <div style="font-weight:600;margin-top:8px;">🧠 Ответ</div>
+            <div id="fileResponseContent"></div>
+        </div>
+    </div>
+
+    <div id="tab-emotions" class="tab-content">
+        <div id="emotionList" class="emotion-grid"></div>
+        <div class="status-text" id="emotionStatus">Загрузка...</div>
+    </div>
+
+    <div id="tab-pair" class="tab-content">
+        <div style="text-align:center;">
+            <button class="btn btn-secondary" id="pairInviteBtn">🔗 Создать код</button>
+            <div id="pairCodeDisplay"></div>
+            <hr style="margin:16px 0;">
+            <div class="input-area" style="flex-direction:column;">
+                <input type="text" id="pairCodeInput" placeholder="Введите код партнёра">
+                <button class="btn btn-secondary" id="pairConnectBtn">🔗 Подключиться</button>
+            </div>
+            <div id="pairStatus" class="status-text"></div>
+            <div id="pairChatArea" style="display:none;margin-top:12px;">
+                <div class="chat-area" id="pairMessages"><div class="message bot">💬 Чат с партнёром</div></div>
+                <div class="input-area">
+                    <textarea id="pairInput" placeholder="Сообщение для партнёра..." rows="2"></textarea>
+                    <button class="btn" id="pairSendBtn">📤</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="tab-profile" class="tab-content">
+        <div class="card" id="profileCard"><div class="status-text">Загрузка...</div></div>
+        <div id="tariffsList" class="tariff-grid"></div>
+        <div style="margin-top:12px;">
+            <button class="btn btn-secondary" id="exportNotionBtn">📤 Экспорт Notion</button>
+            <button class="btn btn-secondary" id="exportObsidianBtn">📤 Экспорт Obsidian</button>
+        </div>
+    </div>
+</div>
+
+<!-- Приветственное окно -->
+<div class="modal-overlay" id="welcomeModal">
+    <div class="modal">
+        <h2>🧠 Добро пожаловать в Самопознание!</h2>
+        <p style="color:#555;margin:12px 0;">Ваш личный голосовой психолог Вероника</p>
+        <div class="features">
+            <li>💬 <b>Текстовый чат</b> — общайтесь в любое время</li>
+            <li>🎙 <b>Голосовой ввод</b> — выговаривайтесь без текста</li>
+            <li>📁 <b>Загрузка аудио</b> — отправляйте голосовые файлы</li>
+            <li>📊 <b>Динамика настроения</b> — отслеживайте состояние</li>
+            <li>💑 <b>Функция для пар</b> — работайте над отношениями</li>
+        </div>
+        <div style="background:#f0f7ff;padding:12px;border-radius:12px;margin:12px 0;">
+            <b>🎁 3 дня бесплатно!</b>
+        </div>
+        <div class="legal">
+            Продолжая, вы принимаете условия <a href="http://localhost:3000/offer.html" target="_blank">Пользовательского соглашения</a>
+<a href="http://localhost:3000/privacy.html" target="_blank">Политики конфиденциальности</a>
+        </div>
+        <div class="agree">
+            <input type="checkbox" id="agreeCheckbox">
+            <label for="agreeCheckbox">Я ознакомлен(а) и соглашаюсь</label>
+        </div>
+        <button class="btn" id="welcomeBtn" disabled style="width:100%;">Продолжить</button>
+    </div>
+</div>
+
+<!-- Окно блокировки -->
+<div class="blocked-overlay" id="blockedOverlay">
+    <div class="blocked-card">
+        <div style="font-size:48px;margin-bottom:12px;">🔒</div>
+        <h3 style="color:#e74c3c;">Доступ ограничен</h3>
+        <p style="color:#666;">Пробный период закончился. Оформите подписку.</p>
+        <div class="price">399 ₽ / месяц</div>
+        <button class="btn btn-warning" onclick="showTab('profile')">💎 Выбрать тариф</button>
+        <button class="btn btn-secondary" style="margin-top:8px;" onclick="document.getElementById('blockedOverlay').classList.remove('show')">Закрыть</button>
+    </div>
+</div>
+
+<script>
+const API_BASE = 'http://192.168.0.19:8080';
+
+// ==================== ПРИВЕТСТВИЕ ====================
+async function checkWelcome() {
+    try {
+        const resp = await fetch(`${API_BASE}/profile`);
+        const data = await resp.json();
+        if (!data.has_seen_welcome) {
+            document.getElementById('welcomeModal').style.display = 'flex';
+        } else {
+            document.getElementById('welcomeModal').style.display = 'none';
+            checkAccess(data);
+        }
+    } catch (e) { console.log('Ошибка приветствия'); }
+}
+
+document.getElementById('agreeCheckbox').addEventListener('change', function() {
+    document.getElementById('welcomeBtn').disabled = !this.checked;
+});
+
+document.getElementById('welcomeBtn').addEventListener('click', async function() {
+    this.textContent = '⏳...';
+    this.disabled = true;
+    try {
+        await fetch(`${API_BASE}/welcome/accept`, { method: 'POST' });
+        document.getElementById('welcomeModal').style.display = 'none';
+        loadProfile();
+        loadTariffs();
+        loadEmotions();
+    } catch (e) { alert('Ошибка'); }
+    this.textContent = 'Продолжить';
+    this.disabled = false;
+});
+
+// ==================== ДОСТУП ====================
+function checkAccess(data) {
+    if (!data.has_access) {
+        document.getElementById('blockedOverlay').classList.add('show');
+    } else {
+        document.getElementById('blockedOverlay').classList.remove('show');
+    }
+}
+
+// ==================== ВКЛАДКИ ====================
+document.querySelectorAll('.tab').forEach(tab => {
+    tab.addEventListener('click', function() {
+        document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+        this.classList.add('active');
+        const tabName = this.dataset.tab;
+        document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+        document.getElementById('tab-' + tabName).classList.add('active');
+        if (tabName === 'profile') { loadProfile(); loadTariffs(); }
+        if (tabName === 'emotions') loadEmotions();
+    });
+});
+
+function showTab(name) {
+    document.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', t.dataset.tab === name));
+    document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+    document.getElementById('tab-' + name).classList.add('active');
+    if (name === 'profile') { loadProfile(); loadTariffs(); }
+    if (name === 'emotions') loadEmotions();
+    document.getElementById('blockedOverlay').classList.remove('show');
+}
+
+// ==================== ПРОФИЛЬ ====================
+async function loadProfile() {
+    const card = document.getElementById('profileCard');
+    card.innerHTML = '<div class="status-text">Загрузка...</div>';
+    try {
+        const resp = await fetch(`${API_BASE}/profile`);
+        const data = await resp.json();
+        checkAccess(data);
+        card.innerHTML = `
+            <div class="row"><span class="label">Имя</span><span class="value">${data.name || 'Пользователь'}</span></div>
+            <div class="row"><span class="label">Подписка</span><span class="value ${data.psychologist_subscription === 'premium' ? 'premium' : 'free'}">${data.psychologist_subscription === 'premium' ? '⭐ Премиум' : '🆓 Бесплатно'}</span></div>
+            <div class="row"><span class="label">До подписки</span><span class="value">${data.psychologist_end ? new Date(data.psychologist_end).toLocaleDateString() : '—'}</span></div>
+            <div class="row"><span class="label">Всего сессий</span><span class="value">${data.session_count || 0}</span></div>
+            <div class="row"><span class="label">Доступ</span><span class="value" style="color:${data.has_access ? '#27ae60' : '#e74c3c'}">${data.has_access ? '✅ Активен' : '🔒 Заблокирован'}</span></div>
+        `;
+    } catch (e) { card.innerHTML = '<div class="status-text">❌ Ошибка</div>'; }
+}
+
+// ==================== ТАРИФЫ ====================
+async function loadTariffs() {
+    const container = document.getElementById('tariffsList');
+    try {
+        const resp = await fetch(`${API_BASE}/tariffs`);
+        const data = await resp.json();
+        const tariffs = data.tariffs;
+        let html = '';
+        for (const [key, tariff] of Object.entries(tariffs)) {
+            html += `
+                <div class="tariff-card">
+                    <div class="price">${tariff.price} ₽</div>
+                    <div>${tariff.name}</div>
+                    <div style="font-size:12px;color:#888;">${tariff.period}</div>
+                    <button class="btn" style="width:100%;margin-top:6px;font-size:12px;padding:8px;" onclick="subscribe('${key}')">Выбрать</button>
+                </div>
+            `;
+        }
+        container.innerHTML = html;
+    } catch (e) { container.innerHTML = '<div class="status-text">❌ Ошибка</div>'; }
+}
+
+async function subscribe(plan) {
+    const btns = document.querySelectorAll('.tariff-card .btn');
+    let btn = null;
+    btns.forEach(b => { if (b.textContent !== '⏳...') btn = b; });
+    if (!btn) return;
+    btn.textContent = '⏳...';
+    btn.disabled = true;
+    try {
+        const resp = await fetch(`${API_BASE}/subscribe/psychologist`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+            body: `plan=${plan}`
+        });
+        const data = await resp.json();
+        alert(`✅ Подписка оформлена!\nСтоимость: ${data.price} ₽\nДо: ${new Date(data.end).toLocaleDateString()}`);
+        loadProfile();
+        document.getElementById('blockedOverlay').classList.remove('show');
+    } catch (e) { alert('❌ Ошибка'); }
+    btn.textContent = 'Выбрать';
+    btn.disabled = false;
+}
+
+// ==================== ЭМОЦИИ ====================
+async function loadEmotions() {
+    const list = document.getElementById('emotionList');
+    const status = document.getElementById('emotionStatus');
+    list.innerHTML = '';
+    status.textContent = 'Загрузка...';
+    try {
+        const resp = await fetch(`${API_BASE}/emotions`);
+        const data = await resp.json();
+        if (!data.emotions || data.emotions.length === 0) {
+            status.textContent = '😌 Данных пока нет. Пройдите сессию.';
+            return;
+        }
+        status.textContent = `📊 ${data.emotions.length} записей`;
+        data.emotions.forEach(e => {
+            list.innerHTML += `<div class="emotion-item"><div>${new Date(e.date).toLocaleDateString()}</div><div style="font-size:20px;font-weight:700;color:${e.score > 7 ? '#27ae60' : e.score > 4 ? '#f39c12' : '#e74c3c'}">${e.score}/10</div></div>`;
+        });
+    } catch (e) { status.textContent = '❌ Ошибка'; }
+}
+
+// ==================== ЧАТ ====================
+const chatInput = document.getElementById('chatInput');
+const sendBtn = document.getElementById('sendBtn');
+const chatMessages = document.getElementById('chatMessages');
+
+sendBtn.addEventListener('click', sendMessage);
+chatInput.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendMessage(); } });
+
+async function sendMessage() {
+    const text = chatInput.value.trim();
+    if (!text) return;
+    const userMsg = document.createElement('div');
+    userMsg.className = 'message user';
+    userMsg.textContent = text;
+    chatMessages.appendChild(userMsg);
+    chatMessages.scrollTop = chatMessages.scrollHeight;
+    chatInput.value = '';
+    sendBtn.disabled = true;
+    document.getElementById('chatStatus').textContent = '🔄 Вероника пишет...';
+    try {
+        const resp = await fetch(`${API_BASE}/chat`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+            body: `text=${encodeURIComponent(text)}`
+        });
+        const result = await resp.json();
+        if (result.requires_payment) {
+            document.getElementById('chatStatus').textContent = '🔒 Доступ заблокирован. Оформите подписку.';
+            document.getElementById('blockedOverlay').classList.add('show');
+            sendBtn.disabled = false;
+            return;
+        }
+        if (result.error) throw new Error(result.error);
+        const botMsg = document.createElement('div');
+        botMsg.className = 'message bot';
+        botMsg.textContent = result.response || 'Извините, я не поняла.';
+        chatMessages.appendChild(botMsg);
+        chatMessages.scrollTop = chatMessages.scrollHeight;
+        loadEmotions();
+        loadProfile();
+    } catch (e) { document.getElementById('chatStatus').textContent = '❌ ' + e.message; }
+    sendBtn.disabled = false;
+    document.getElementById('chatStatus').textContent = '';
+}
+
+// ==================== ГОЛОС ====================
+let mediaRecorder, audioChunks = [], isRecording = false, stream = null;
+const recordBtn = document.getElementById('recordBtn');
+const stopBtn = document.getElementById('stopBtn');
+
+recordBtn.addEventListener('click', startRecording);
+stopBtn.addEventListener('click', stopRecording);
+
+async function startRecording() {
+    try {
+        stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        const mimeType = MediaRecorder.isTypeSupported('audio/webm;codecs=opus') ? 'audio/webm;codecs=opus' : 'audio/webm';
+        mediaRecorder = new MediaRecorder(stream, { mimeType });
+        audioChunks = [];
+        mediaRecorder.ondataavailable = e => { if (e.data.size > 0) audioChunks.push(e.data); };
+        mediaRecorder.onstop = async () => {
+            const blob = new Blob(audioChunks, { type: mimeType });
+            const fd = new FormData(); fd.append('audio', blob, 'recording.webm');
+            document.getElementById('voiceStatus').textContent = '🔄 Отправка...';
+            try {
+                const resp = await fetch(`${API_BASE}/voice`, { method: 'POST', body: fd });
+                const result = await resp.json();
+                if (result.requires_payment) {
+                    document.getElementById('voiceStatus').textContent = '🔒 Доступ заблокирован.';
+                    document.getElementById('blockedOverlay').classList.add('show');
+                    return;
+                }
+                if (result.error) throw new Error(result.error);
+                document.getElementById('voiceText').textContent = result.recognized_text || '—';
+                document.getElementById('voiceResponseContent').textContent = result.response || '—';
+                document.getElementById('voiceResponse').style.display = 'block';
+                document.getElementById('voiceStatus').textContent = '✅ Готово!';
+                loadEmotions();
+                loadProfile();
+            } catch (e) { document.getElementById('voiceStatus').textContent = '❌ ' + e.message; }
+            recordBtn.disabled = false; recordBtn.textContent = '🎙 Записать';
+            stopBtn.style.display = 'none';
+            if (stream) stream.getTracks().forEach(t => t.stop());
+        };
+        mediaRecorder.start(1000);
+        isRecording = true;
+        recordBtn.textContent = '⏹ Остановить';
+        stopBtn.style.display = 'inline-block';
+        document.getElementById('voiceStatus').textContent = '🔴 Запись...';
+        document.getElementById('voiceResponse').style.display = 'none';
+    } catch (e) { document.getElementById('voiceStatus').textContent = '❌ ' + e.message; }
+}
+
+function stopRecording() { if (mediaRecorder && isRecording) { mediaRecorder.stop(); isRecording = false; } }
+
+// ==================== ФАЙЛ ====================
+document.getElementById('fileInput').addEventListener('change', async function() {
+    if (!this.files[0]) return;
+    const fd = new FormData(); fd.append('audio', this.files[0]);
+    document.getElementById('fileStatus').textContent = '🔄 Отправка...';
+    document.getElementById('fileResponse').style.display = 'none';
+    try {
+        const resp = await fetch(`${API_BASE}/voice`, { method: 'POST', body: fd });
+        const result = await resp.json();
+        if (result.requires_payment) {
+            document.getElementById('fileStatus').textContent = '🔒 Доступ заблокирован.';
+            document.getElementById('blockedOverlay').classList.add('show');
+            return;
+        }
+        if (result.error) throw new Error(result.error);
+        document.getElementById('fileText').textContent = result.recognized_text || '—';
+        document.getElementById('fileResponseContent').textContent = result.response || '—';
+        document.getElementById('fileResponse').style.display = 'block';
+        document.getElementById('fileStatus').textContent = '✅ Готово!';
+        loadEmotions();
+        loadProfile();
+    } catch (e) { document.getElementById('fileStatus').textContent = '❌ ' + e.message; }
+});
+document.getElementById('fileUploadArea').addEventListener('click', () => document.getElementById('fileInput').click());
+
+// ==================== ПАРЫ ====================
+document.getElementById('pairInviteBtn').addEventListener('click', async function() {
+    const status = document.getElementById('pairStatus');
+    status.textContent = '🔄 Создание кода...';
+    try {
+        const resp = await fetch(`${API_BASE}/pair/invite`, { method: 'POST' });
+        const data = await resp.json();
+        document.getElementById('pairCodeDisplay').innerHTML = `<div class="pair-code">${data.code}</div>`;
+        status.textContent = '✅ Код создан! Отправьте партнёру';
+        loadProfile();
+    } catch (e) { status.textContent = '❌ ' + e.message; }
+});
+
+document.getElementById('pairConnectBtn').addEventListener('click', async function() {
+    const code = document.getElementById('pairCodeInput').value.trim();
+    if (!code) { alert('Введите код'); return; }
+    const status = document.getElementById('pairStatus');
+    status.textContent = '🔄 Подключение...';
+    try {
+        const resp = await fetch(`${API_BASE}/pair/connect`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+            body: `code=${encodeURIComponent(code)}`
+        });
+        const data = await resp.json();
+        if (data.error) throw new Error(data.error);
+        document.getElementById('pairChatArea').style.display = 'block';
+        status.textContent = '✅ Подключено!';
+        loadProfile();
+    } catch (e) { status.textContent = '❌ ' + e.message; }
+});
+
+document.getElementById('pairSendBtn').addEventListener('click', async function() {
+    const input = document.getElementById('pairInput');
+    const text = input.value.trim();
+    if (!text) return;
+    const messages = document.getElementById('pairMessages');
+    const msg = document.createElement('div'); msg.className = 'message user'; msg.textContent = text;
+    messages.appendChild(msg); input.value = ''; this.disabled = true;
+    try {
+        const resp = await fetch(`${API_BASE}/pair/session`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+            body: `text=${encodeURIComponent(text)}`
+        });
+        const result = await resp.json();
+        if (result.requires_payment) {
+            alert('🔒 Доступ заблокирован. Оформите подписку.');
+            document.getElementById('blockedOverlay').classList.add('show');
+            this.disabled = false;
+            return;
+        }
+        const botMsg = document.createElement('div'); botMsg.className = 'message bot';
+        botMsg.textContent = result.response || '—';
+        messages.appendChild(botMsg);
+        messages.scrollTop = messages.scrollHeight;
+    } catch (e) { alert('Ошибка: ' + e.message); }
+    this.disabled = false;
+});
+
+// ==================== ЭКСПОРТ ====================
+document.getElementById('exportNotionBtn').addEventListener('click', () => {
+    alert('📤 Экспорт в Notion будет доступен в следующей версии');
+});
+document.getElementById('exportObsidianBtn').addEventListener('click', () => {
+    alert('📤 Экспорт в Obsidian будет доступен в следующей версии');
+});
+
+// ==================== ЗАГРУЗКА ====================
+checkWelcome();
+loadEmotions();
+console.log('✅ Приложение загружено! API: ' + API_BASE);
+</script>
+</body>
+</html>
